@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QuoteMap: pin your site, canvass every supplier</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--ink:#14202B;--mut:#41505F;--g:linear-gradient(135deg,rgba(255,255,255,.68),rgba(255,255,255,.32));--gl:rgba(255,255,255,.78);--gs:0 14px 44px rgba(16,40,60,.3);--gi:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.4);--sheen:.42;--line:rgba(20,32,43,.14);--fld:rgba(255,255,255,.6);--hv:#F5B800;--on-hv:#2A1F00;--teal:#0B6560;--sea:#9FCBE0;--land:#DDE9C7;--blk:#C8D9AE;--off:#7C8A96;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#F1F4F7;--mut:#B8C3CE;--g:linear-gradient(135deg,rgba(44,58,72,.68),rgba(18,26,34,.46));--gl:rgba(255,255,255,.22);--gs:0 14px 44px rgba(0,0,0,.55);--gi:inset 0 1px 1px rgba(255,255,255,.3),inset 0 -1px 1px rgba(255,255,255,.06);--sheen:.14;--line:rgba(255,255,255,.16);--fld:rgba(255,255,255,.1);--teal:#5ED4C9;--sea:#0C2230;--land:#1E3A34;--blk:#264840;--off:#6B7885;color-scheme:dark}}
+:root[data-theme="dark"]{--ink:#F1F4F7;--mut:#B8C3CE;--g:linear-gradient(135deg,rgba(44,58,72,.68),rgba(18,26,34,.46));--gl:rgba(255,255,255,.22);--gs:0 14px 44px rgba(0,0,0,.55);--gi:inset 0 1px 1px rgba(255,255,255,.3),inset 0 -1px 1px rgba(255,255,255,.06);--sheen:.14;--line:rgba(255,255,255,.16);--fld:rgba(255,255,255,.1);--teal:#5ED4C9;--sea:#0C2230;--land:#1E3A34;--blk:#264840;--off:#6B7885;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--sea);color:var(--ink);font:400 1rem/1.5 Figtree,system-ui,sans-serif}
+h2,h3{margin:0 0 8px;line-height:1.1;letter-spacing:-.02em}h2{font-size:1.5rem;font-weight:800}h3{font-size:1.05rem;font-weight:700}
+p{margin:0 0 12px}.mut{color:var(--mut)}.small{font-size:.85rem}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#ms,#gm{position:fixed;inset:0;width:100%;height:100%}#gm{z-index:0}
+#ms{cursor:grab;touch-action:none;display:block}#ms.drag{cursor:grabbing}
+.land{fill:var(--land);stroke:var(--ink);stroke-opacity:.55;stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+#grid{opacity:0;transition:opacity .5s}.near #grid{opacity:1}
+#cities{opacity:0;transition:opacity .4s}.far #cities{opacity:1}
+.sc{transform:scale(var(--u,1))}
+.city circle{fill:var(--ink)}.city text{font:700 13px Figtree,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:4px}
+.ring{fill:color-mix(in srgb,var(--hv) 18%,transparent);stroke:var(--hv);stroke-width:2;vector-effect:non-scaling-stroke;transition:r .35s}
+.pn path{fill:var(--hv);stroke:#fff;stroke-width:2.5}.pn circle{fill:#fff}
+.drop{animation:drop .6s cubic-bezier(.3,1.6,.5,1) both}@keyframes drop{from{transform:translateY(-80px);opacity:0}}
+.mk rect{fill:var(--off);stroke:#fff;stroke-width:2;transition:fill .3s}.mk.in rect{fill:var(--teal)}.mk text{font:700 12px Figtree,sans-serif;fill:#fff}
+.pop{animation:pop .4s cubic-bezier(.3,1.6,.5,1) both}@keyframes pop{from{transform:scale(0)}}
+.gmk{width:30px;height:30px;display:grid;place-items:center;transform:rotate(45deg);border:2px solid rgba(255,255,255,.9);border-radius:8px;background:linear-gradient(135deg,rgba(255,255,255,.5),var(--off));box-shadow:0 6px 14px rgba(0,0,0,.3),inset 0 1px 1px #fff}
+.gmk.in{background:linear-gradient(135deg,rgba(255,255,255,.45),var(--teal) 60%)}.gmk b{transform:rotate(-45deg);color:#fff;font:700 12px Figtree,sans-serif}
+.gmk.pop{animation:gpop .4s cubic-bezier(.3,1.6,.5,1) both}@keyframes gpop{from{transform:rotate(45deg) scale(0)}}
+.lm{background:none;border:0}
+#gm.leaflet-container{background:var(--sea);font-family:Figtree,sans-serif}
+#gm .leaflet-control-attribution{background:var(--g);color:var(--ink);backdrop-filter:blur(10px);border-radius:12px 0 0 0;padding:2px 8px}#gm .leaflet-control-attribution a{color:var(--teal)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #gm .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}}
+:root[data-theme="dark"] #gm .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
+.glass{position:relative;background:var(--g);backdrop-filter:blur(24px) saturate(1.9);-webkit-backdrop-filter:blur(24px) saturate(1.9);border:1px solid var(--gl);box-shadow:var(--gi),var(--gs)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(280px circle at var(--mx,20%) var(--my,0%),rgba(255,255,255,var(--sheen)),transparent 65%)}
+.bar{position:fixed;z-index:5;top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 10px 8px 18px;border-radius:32px}
+.logo{display:flex;gap:8px;align-items:center;font-weight:800;font-size:1.2rem;letter-spacing:-.02em;white-space:nowrap}
+.tabs{position:relative;display:flex;border:1px solid var(--gl);border-radius:99px;background:var(--fld);padding:3px;overflow-x:auto;max-width:100%;box-shadow:inset 0 1px 3px rgba(0,0,0,.12)}
+.tabs i,.seg i{position:absolute;top:3px;bottom:3px;left:0;background:linear-gradient(180deg,#FFD95A,var(--hv));border:1px solid rgba(255,255,255,.85);border-radius:99px;box-shadow:inset 0 1px 1px #fff,0 4px 12px rgba(245,184,0,.4);transition:transform .45s cubic-bezier(.4,1.5,.5,1),width .4s cubic-bezier(.4,1.5,.5,1)}
+.tabs button,.seg button{position:relative;z-index:1;background:none;border:0;padding:8px 16px;font:700 .9rem Figtree,sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap;transition:color .25s}
+.tabs button[aria-selected=true],.seg button[aria-pressed=true]{color:var(--on-hv)}
+.btn{display:inline-block;background:linear-gradient(180deg,#FFD95A,var(--hv));color:var(--on-hv);border:1px solid rgba(255,255,255,.85);border-radius:99px;padding:9px 18px;font:700 .92rem Figtree,sans-serif;cursor:pointer;box-shadow:inset 0 1px 1px #fff,0 6px 16px rgba(245,184,0,.38);transition:transform .2s cubic-bezier(.4,1.5,.5,1),box-shadow .2s}
+.btn:hover{transform:translateY(-1px)}.btn:active{transform:scale(.96)}.btn:disabled{opacity:.55;cursor:default}
+.btn.ghost{background:var(--fld);color:var(--ink);box-shadow:inset 0 1px 1px rgba(255,255,255,.7),0 4px 12px rgba(0,0,0,.12)}
+.card{position:fixed;z-index:4;left:12px;top:calc(84px + env(safe-area-inset-top,0px));width:min(430px,calc(100vw - 24px));max-height:calc(100% - 160px - env(safe-area-inset-top,0px));overflow:auto;border-radius:30px;padding:22px;transition:transform .5s cubic-bezier(.4,1.3,.5,1),opacity .3s}
+.card.hid{transform:translateX(-115%);opacity:0;pointer-events:none}
+.show{animation:in .4s both}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.toast{position:fixed;z-index:6;left:50%;top:calc(88px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:8px 18px;font-weight:700;border-radius:99px;pointer-events:none;transition:opacity .3s,transform .4s cubic-bezier(.4,1.5,.5,1);max-width:90vw;text-align:center}
+.toast.off{opacity:0;transform:translate(-50%,-10px)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.chip{border:1px solid var(--gl);background:var(--fld);color:var(--ink);padding:5px 15px;border-radius:99px;font:600 .88rem Figtree,sans-serif;cursor:pointer;box-shadow:inset 0 1px 1px rgba(255,255,255,.6);transition:background .25s,color .25s,transform .2s cubic-bezier(.4,1.5,.5,1)}
+.chip:active{transform:scale(.94)}.chip[aria-pressed=true]{background:var(--ink);color:var(--sea);border-color:transparent}
+.rad{display:flex;gap:10px;align-items:center;font-weight:600;margin:0 0 16px}.rad input{accent-color:var(--teal);flex:1}
+ol,#rows{list-style:none;margin:8px 0;padding:0}
+.row{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--line)}
+.row small{display:block;color:var(--mut);font-size:.82rem;line-height:1.35}.rt{text-align:right}
+.lt{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;transform:rotate(45deg) scale(.82);background:linear-gradient(135deg,rgba(255,255,255,.5),var(--teal) 60%);border:1.5px solid rgba(255,255,255,.85);color:#fff;font:700 .8rem Figtree,sans-serif}
+.lt>*{transform:rotate(-45deg)}
+.row.best{background:color-mix(in srgb,var(--hv) 30%,transparent);border-radius:16px;border:1px solid rgba(255,255,255,.8)}.row em{font-style:normal;font-weight:700;font-size:.8rem}
+.amt{font-weight:800;font-size:1.1rem;letter-spacing:-.01em}.new{animation:in .4s both}
+.bar2{display:block;width:100px;height:6px;background:var(--line);overflow:hidden;border-radius:3px;margin-left:auto}
+.bar2 i{display:block;height:100%;width:35%;background:var(--teal);border-radius:3px;animation:ind 1s linear infinite}@keyframes ind{from{transform:translateX(-100%)}to{transform:translateX(320%)}}
+.seg{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;border:1px solid var(--gl);border-radius:99px;background:var(--fld);padding:3px;margin-bottom:12px;box-shadow:inset 0 1px 3px rgba(0,0,0,.12)}
+.seg i{width:calc(50% - 3px);left:3px}.seg[data-m=auto] i{transform:translateX(100%)}
+.empty{padding:16px;border:1px dashed var(--line);border-radius:20px;margin:0 0 12px}
+#sum{border-top:1px solid var(--line)}#sum:empty{display:none}#sum p{margin:10px 0}
+details{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}summary{font-weight:700;cursor:pointer}
+.bl{display:grid;grid-template-columns:1fr 84px 40px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.bl small{display:block;color:var(--mut)}.bl em{font-style:normal;color:var(--mut);font-size:.85rem}
+input[type=number]{width:84px;padding:6px 10px;border:1px solid var(--gl);background:var(--fld);color:var(--ink);border-radius:12px;font:inherit;box-shadow:inset 0 1px 3px rgba(0,0,0,.1)}
+.plan{border:1px solid var(--gl);background:var(--fld);padding:16px 18px;border-radius:22px;margin-bottom:12px;box-shadow:inset 0 1px 1px rgba(255,255,255,.6)}.plan ul{padding-left:1.1em;margin:8px 0 0}
+.pro{background:linear-gradient(180deg,rgba(255,217,90,.92),rgba(245,184,0,.85));color:var(--on-hv)}
+@media(max-width:720px){.bar{flex-wrap:wrap;border-radius:26px;padding-left:14px}.logo b{display:none}.card{top:auto;left:8px;right:8px;width:auto;bottom:calc(58px + env(safe-area-inset-bottom,0px));max-height:46vh}.card.hid{transform:translateY(130%)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="gm" hidden></div>
+<svg id="ms" role="img" aria-label="Map of the Philippines. Click land to pin your site, drag to pan, scroll to zoom.">
+<defs><pattern id="st" width="1.4" height="1.1" patternUnits="userSpaceOnUse"><rect x=".12" y=".12" width="1.16" height=".86" rx=".2" fill="var(--blk)"/></pattern><clipPath id="lc"><path id="clipp"/></clipPath></defs>
+<path id="land" class="land"/>
+<g clip-path="url(#lc)"><rect id="grid" x="0" y="0" width="1100" height="1900" fill="url(#st)"/></g>
+<g id="cities"></g>
+<circle id="ring" class="ring" r="0" cx="0" cy="0"/>
+<g id="dyn"></g>
+</svg>
+
+<header class="bar glass">
+<div class="logo"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="5" y="5" width="16" height="16" rx="3" fill="#F5B800" stroke="#fff" stroke-width="2" transform="rotate(45 13 13)"/><circle cx="13" cy="13" r="3" fill="#fff"/></svg><b>QuoteMap</b></div>
+<nav class="tabs" role="tablist" aria-label="QuoteMap sections"><i id="ind"></i>
+<button role="tab" aria-selected="true" data-t="site">Site</button><button role="tab" aria-selected="false" data-t="sup">Suppliers</button><button role="tab" aria-selected="false" data-t="quote">Canvass</button><button role="tab" aria-selected="false" data-t="plans">Plans</button></nav>
+<button class="btn ghost" id="tg" type="button" aria-pressed="false">Map only</button>
+</header>
+
+<main class="card glass" id="card">
+<section id="t-site" role="tabpanel">
+<h2>Pin your site</h2>
+<p class="mut">Click anywhere on the map, or start from a city. It flies in and finds suppliers around the pin.</p>
+<div class="chips" id="pre"></div>
+<label class="rad">Search radius <input id="rad" type="range" min="2" max="6" step="0.5" value="4"><output id="rv">4 km</output></label>
+<div class="chips" id="chips" role="group" aria-label="Show on map"></div>
+<button class="btn" id="all" type="button">Show the whole Philippines</button>
+</section>
+
+<section id="t-sup" role="tabpanel" hidden>
+<h2>Nearby suppliers</h2>
+<p id="cnt" class="mut">Pin a site to see suppliers around it.</p>
+<ol id="list"></ol>
+<p class="mut small">Sample data. Suppliers are generated placeholders, placed around your pin.</p>
+</section>
+
+<section id="t-quote" role="tabpanel" hidden>
+<h2>Canvass</h2>
+<div class="seg" id="seg" data-m="auto" role="group" aria-label="Quoting method"><i></i><button type="button" data-m="manual" aria-pressed="false">By hand</button><button type="button" data-m="auto" aria-pressed="true">Auto-canvass (Premium)</button></div>
+<p id="empty" class="empty">Pin your site first. The canvass goes to the suppliers around it. <button class="btn" data-t="site" type="button">Go to Site</button></p>
+<ul id="rows"></ul>
+<div id="sum" aria-live="polite"></div>
+<button class="btn" id="run" type="button" hidden>Run canvass</button>
+<details><summary>Materials list</summary><div id="boq"></div><p class="mut small">Edit quantities. Unit prices are demo values.</p></details>
+</section>
+
+<section id="t-plans" role="tabpanel" hidden>
+<h2>Free to browse. Premium to canvass.</h2>
+<div class="plan"><h3>Free</h3><ul><li>Map of suppliers near your site</li><li>See what each one stocks</li><li>Message a supplier directly</li></ul></div>
+<div class="plan pro"><h3>Premium</h3><ul><li>Send one materials list to every supplier in range</li><li>Side-by-side prices with delivery included</li><li>Split-order suggestion across suppliers</li></ul><p class="small" style="margin:8px 0 0">Switched on in this demo.</p></div>
+<p class="mut small">QuoteMap is a concept demo. Suppliers, prices and distances are generated placeholders, not real quotes.</p>
+</section>
+</main>
+<div class="toast glass" id="hint" role="status">Click the map to drop your site pin</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],svg=$('#ms'),RM=matchMedia('(prefers-reduced-motion:reduce)').matches,LT='ABCDEFGHIJ';
+const CAT={cement:'Cement',steel:'Steel',aggr:'Aggregates',block:'Blocks',equip:'Equipment'};
+const T=[['Cement & Steel Depot',['cement','steel','block']],['Aggregates Yard',['aggr','block']],['Equipment Rental',['equip']],['General Hardware',['cement','steel','aggr','block']],['Builders Supply',['cement','steel','equip']]];
+const IT=[{k:'cement',n:'Portland cement, 40 kg',u:'bag',p:265,q:200},{k:'steel',n:'Rebar 12 mm × 6 m',u:'pc',p:480,q:150},{k:'aggr',n:'Washed sand',u:'cu.m',p:1200,q:12},{k:'block',n:'Hollow block, 4 in',u:'pc',p:14,q:1200},{k:'equip',n:'Concrete mixer rental',u:'day',p:1800,q:3}];
+const CITY=[{n:'Lipa City',lo:121.16,la:13.94},{n:'Metro Manila',lo:121,la:14.6},{n:'Cebu City',lo:123.8,la:10.32},{n:'Davao City',lo:125.5,la:7.15}];
+const GEO=['120.6,18.5 121.1,18.65 121.6,18.4 122.25,18.5 122.35,17.5 122.25,16.9 121.95,16.3 121.55,15.75 121.6,15.2 121.65,14.7 121.75,14.2 121.95,14 122.3,14.05 122.75,14 123.2,13.8 123.85,13.95 124.05,13.55 123.9,13 124.1,12.6 123.6,12.8 123.2,13.2 122.8,13.55 122.5,13.85 122.1,13.85 121.65,13.9 121.5,13.7 121.2,13.6 121.05,13.75 120.65,13.8 120.65,14.1 120.9,14.45 120.95,14.6 120.75,14.8 120.55,14.5 120.45,14.45 120.3,14.8 119.95,15.4 119.9,16 119.85,16.35 120,16.15 120.25,16 120.35,16.5 120.38,17.5 120.6,18.2',
+'120.9,13.5 121.3,13.5 121.5,13.2 121.5,12.6 121.3,12.2 120.95,12.3 120.45,12.5 120.4,13 120.55,13.3 120.75,13.5',
+'119.7,11.3 119.4,10.7 119,10.2 118.6,9.6 118,9.1 117.4,8.5 117.2,8.35 117.15,8.25 117.1,8.6 117.6,9.1 118.2,9.6 118.7,10.1 119.1,10.7 119.35,11.2',
+'121.9,11.9 122.5,11.7 123.1,11.5 123.1,11 122.65,10.65 122.1,10.4 121.9,10.7 122,11.3','123,11 123.5,10.7 123.4,10 123.35,9.4 123.2,9 122.9,9.1 122.45,9.8 122.5,10.4 122.9,10.9',
+'123.95,11.3 124.05,10.7 123.85,10.1 123.4,9.5 123.3,9.5 123.5,10.3 123.7,10.8 123.85,11.2','123.8,9.9 124.2,10.15 124.55,10 124.45,9.7 124,9.6',
+'124.4,11.5 124.85,11.55 125.05,11.15 125.2,10.4 125.05,9.95 124.85,10.1 124.75,10.6 124.45,10.9','124.3,12.55 125.2,12.5 125.75,11.6 125.5,11.1 125,11.1 124.8,11.7 124.6,12',
+'123.2,12.55 123.8,12.3 124.1,12 123.6,11.9 123.4,12.1 123.1,12.2','124,14.1 124.4,14 124.3,13.6 124,13.6','120,12.2 120.4,12 120.1,11.8','121.9,6.6 122.3,6.6 122.2,6.35 121.9,6.4',
+'125.5,9.85 125.9,9.55 126.2,9 126.3,8.2 126.45,7.6 126.35,7.1 126.15,6.4 125.8,6.7 125.55,7.2 125.5,6.5 125.4,5.7 125.2,6.1 124.95,5.95 124.5,6.2 124.1,6.4 123.9,7 123.6,7.4 123.3,7.4 122.8,7.2 122.1,6.9 122.15,7.4 122.7,7.8 122.95,8.3 123.4,8.7 123.8,8.5 124.15,8.2 124.65,8.5 125.1,8.6 125.5,9 125.35,9.5'];
+const PX=(lo,la)=>[(lo-116.8)*108.4,(21.3-la)*110.6],LL=(x,y)=>({lat:21.3-y/110.6,lng:x/108.4+116.8});
+const D=GEO.map(s=>'M'+s.split(' ').map(p=>PX(...p.split(',').map(Number)).map(v=>v.toFixed(1)).join(' ')).join('L')+'Z').join('');
+$('#land').setAttribute('d',D);$('#clipp').setAttribute('d',D);
+let GM=null;
+const land=(x,y)=>GM?true:$('#land').isPointInFill(new DOMPoint(x,y));
+$('#cities').innerHTML=CITY.map(c=>{const[x,y]=PX(c.lo,c.la);return`<g transform="translate(${x} ${y})"><g class="sc city"><circle r="4"/><text x="8" y="4">${c.n}</text></g></g>`}).join('');
+const peso=n=>'₱'+Math.round(n).toLocaleString('en-PH');
+let pin=null,sup=[],R=4,on=new Set(Object.keys(CAT)),mode='auto',ran=false,running=false,fresh=false,vis=false,tok=0,st={},open=true,raf,tt;
+
+/* built-in map view: V = center and width in km; 1 map unit = 1 km */
+const fit=()=>Math.max(1900*innerWidth/innerHeight,1120),mob=()=>innerWidth<=720;
+let V={x:530,y:920,w:fit()};
+function vb(){const a=innerWidth/innerHeight,h=V.w/a;svg.setAttribute('viewBox',`${V.x-V.w/2} ${V.y-h/2} ${V.w} ${h}`);svg.style.setProperty('--u',V.w/innerWidth);svg.classList.toggle('near',V.w<90);svg.classList.toggle('far',V.w>250)}
+function fly(x,y,w,d=900){const s={...V},t0=performance.now();d=RM?0:d;cancelAnimationFrame(raf);const f=n=>{const p=d?Math.min(1,(n-t0)/d):1,e=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;V.x=s.x+(x-s.x)*e;V.y=s.y+(y-s.y)*e;V.w=Math.exp(Math.log(s.w)+(Math.log(w)-Math.log(s.w))*e);vb();if(p<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+function target(p,w){const a=innerWidth/innerHeight,k=w/innerWidth;return[p.x-(!mob()&&open?215*k:0),p.y+(mob()&&open?.2*w/a:0),w]}
+function pinView(){const a=innerWidth/innerHeight,h=2.8*R;return target(pin,Math.max(h*a,h))}
+const pad=()=>({top:100,bottom:mob()&&open?Math.round(innerHeight*.5):60,left:!mob()&&open?460:40,right:40});
+const lfit=(b,d)=>{const p=pad(),o={paddingTopLeft:[p.left,p.top],paddingBottomRight:[p.right,p.bottom]};RM||d===0?GM.map.fitBounds(b,{...o,animate:false}):GM.map.flyToBounds(b,{...o,duration:.9})};
+const goHome=d=>GM?lfit([[4.6,116.2],[20.8,127]],d):fly(...target({x:530,y:920},fit()),d);
+const goPin=()=>GM?lfit(GM.circle.getBounds()):fly(...pinView());
+addEventListener('resize',()=>{if(!GM)vb();ind()});
+svg.addEventListener('wheel',e=>{e.preventDefault();cancelAnimationFrame(raf);const k=V.w/innerWidth,nw=Math.min(1500,Math.max(5,V.w*Math.exp(e.deltaY*.0015))),nk=nw/innerWidth;V.x+=(e.clientX-innerWidth/2)*(k-nk);V.y+=(e.clientY-innerHeight/2)*(k-nk);V.w=nw;vb()},{passive:false});
+let dn=null;
+svg.onpointerdown=e=>{dn={x:e.clientX,y:e.clientY,m:0};svg.setPointerCapture(e.pointerId);cancelAnimationFrame(raf)};
+svg.onpointermove=e=>{if(!dn)return;if(!dn.m&&Math.hypot(e.clientX-dn.x,e.clientY-dn.y)<6)return;const k=V.w/innerWidth;if(dn.m){V.x-=(e.clientX-dn.lx)*k;V.y-=(e.clientY-dn.ly)*k;vb()}dn.m=1;dn.lx=e.clientX;dn.ly=e.clientY;svg.classList.add('drag')};
+svg.onpointerup=e=>{if(dn&&!dn.m){const k=V.w/innerWidth,x=V.x+(e.clientX-innerWidth/2)*k,y=V.y+(e.clientY-innerHeight/2)*k;land(x,y)?place(x,y):toast('Pin on land. Click inside an island.',1)}dn=null;svg.classList.remove('drag')};
+function toast(m,t){const h=$('#hint');h.textContent=m;h.classList.toggle('off',!m);clearTimeout(tt);if(m&&t)tt=setTimeout(()=>toast(''),2800)}
+
+/* OpenStreetMap layer (Leaflet). Falls back to the built-in map if Leaflet or the tiles cannot load. */
+const LFU='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/',A=(x,y)=>{const p=LL(x,y);return[p.lat,p.lng]};
+const load=(tag,a)=>new Promise((ok,no)=>{const e=Object.assign(document.createElement(tag),a);e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+function useBuiltIn(){GM=null;svg.style.display='';$('#gm').hidden=true;vb();draw()}
+async function mapInit(){
+ try{await Promise.all([load('link',{rel:'stylesheet',href:LFU+'leaflet.css'}),load('script',{src:LFU+'leaflet.js'})]);
+  $('#gm').hidden=false;svg.style.display='none';
+  const map=L.map('gm',{zoomControl:false,minZoom:5,maxBounds:[[2,113],[23.5,129.5]],maxBoundsViscosity:.7,zoomSnap:.25});
+  let bad=0;const tl=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
+  tl.on('tileerror',()=>{if(++bad>6&&GM){map.remove();useBuiltIn();toast('OpenStreetMap tiles could not load. Showing the built-in map.',1)}});
+  GM={map,mks:[],circle:null};map.setView([12.5,122],5);
+  map.on('click',e=>place(...PX(e.latlng.lng,e.latlng.lat)));
+  pin?(draw(),goPin()):goHome(0)}catch(e){useBuiltIn()}}
+function drawG(){GM.mks.forEach(m=>m.remove());GM.mks=[];if(GM.circle){GM.circle.remove();GM.circle=null}if(!pin)return;
+ const ic=(html,sz,an)=>L.divIcon({className:'lm',html,iconSize:sz,iconAnchor:an});
+ GM.circle=L.circle(A(pin.x,pin.y),{radius:R*1000,color:'#F5B800',weight:2,fillColor:'#F5B800',fillOpacity:.14,interactive:false}).addTo(GM.map);
+ sup.forEach((s,i)=>{if(!s.c.some(c=>on.has(c)))return;GM.mks.push(L.marker(A(s.x,s.y),{icon:ic(`<div class="gmk${dk(s)<=R?' in':''}${fresh?' pop':''}" style="animation-delay:${i*60}ms"><b>${LT[s.id]}</b></div>`,[30,30],[15,15]),interactive:false,keyboard:false}).addTo(GM.map))});
+ GM.mks.push(L.marker(A(pin.x,pin.y),{icon:ic(`<div class="${fresh?'drop':''}"><svg width="36" height="50" viewBox="-18 -48 36 50" style="overflow:visible;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))"><path d="M0 0C-14-16-16-24-16-30a16 16 0 0132 0C16-24 14-16 0 0z" fill="#F5B800" stroke="#fff" stroke-width="2.5"/><circle cy="-30" r="5" fill="#fff"/></svg></div>`,[36,50],[18,48]),zIndexOffset:900,interactive:false,keyboard:false}).addTo(GM.map))}
+
+/* suppliers */
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const dk=s=>Math.hypot(s.x-pin.x,s.y-pin.y);
+const inR=()=>pin?sup.filter(s=>dk(s)<=R).sort((a,b)=>dk(a)-dk(b)):[];
+const delivery=s=>Math.max(150,Math.round(dk(s)*45/10)*10);
+const up=(it,s)=>Math.round(it.p*s.m*(1+((IT.indexOf(it)*37+s.id*53)%9-4)/100));
+function quote(s){const lines=IT.filter(i=>i.q>0&&s.c.includes(i.k)),sub=lines.reduce((x,i)=>x+up(i,s)*i.q,0),d=delivery(s);return{lines,sub,del:d,total:sub+d}}
+const need=()=>IT.filter(i=>i.q>0).length,cmp=(a,b)=>{const x=quote(a),y=quote(b);return y.lines.length-x.lines.length||x.total-y.total};
+function gen(px,py){const r=rng(Math.round(px*73+py*131));return Array.from({length:10},(_,i)=>{let x,y,t=0;do{const a=r()*6.283,d=.4+r()*(i<4?2.6:5.2);x=px+Math.cos(a)*d;y=py+Math.sin(a)*d}while(t++<14&&!land(x,y));const c=T[i%5];return{id:i,n:c[0]+' '+LT[i],c:c[1],x,y,m:.92+r()*.18}})}
+function drawS(){const rg=$('#ring');rg.setAttribute('cx',pin?pin.x:0);rg.setAttribute('cy',pin?pin.y:0);rg.setAttribute('r',pin?R:0);let h='';
+ if(pin){sup.forEach((s,i)=>{if(!s.c.some(c=>on.has(c)))return;h+=`<g transform="translate(${s.x} ${s.y})"><g class="sc"><g class="mk${dk(s)<=R?' in':''}${fresh?' pop':''}" style="animation-delay:${i*60}ms"><rect x="-13" y="-13" width="26" height="26" rx="6" transform="rotate(45)"/><text y="4" text-anchor="middle">${LT[s.id]}</text></g></g></g>`});
+ h+=`<g transform="translate(${pin.x} ${pin.y})"><g class="sc"><g class="pn${fresh?' drop':''}"><path d="M0 0C-14-16-16-24-16-30a16 16 0 0132 0C16-24 14-16 0 0z"/><circle cy="-30" r="5"/></g></g></g>`}
+ $('#dyn').innerHTML=h}
+const draw=()=>GM?drawG():drawS();
+function list(){const n=inR();$('#cnt').textContent=pin?`${n.length} supplier${n.length==1?'':'s'} within ${R} km of your site`:'Pin a site to see suppliers around it.';
+ $('#list').innerHTML=n.filter(s=>s.c.some(c=>on.has(c))).map(s=>`<li class="row"><span class="lt"><b>${LT[s.id]}</b></span><div><strong>${s.n}</strong><small>${dk(s).toFixed(1)} km away. Stocks ${s.c.map(c=>CAT[c].toLowerCase()).join(', ')}.</small></div><span></span></li>`).join('')}
+function invalidate(){tok++;running=false;ran=false;st={}}
+function place(x,y){pin={x,y};sup=gen(x,y);invalidate();fresh=true;draw();fresh=false;list();toast('');canv();goPin();tab('sup')}
+
+/* tabs and site controls */
+function ind(){const b=$('[role=tab][aria-selected=true]'),i=$('#ind');i.style.width=b.offsetWidth+'px';i.style.transform=`translateX(${b.offsetLeft}px)`}
+function tab(t){$$('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('[role=tabpanel]').forEach(p=>{const s=p.id==='t-'+t;p.hidden=!s;if(s){p.classList.remove('show');void p.offsetWidth;p.classList.add('show')}});ind();vis=t==='quote';if(!open)setOpen(true);if(vis&&mode==='auto'&&pin&&!ran&&!running)run()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)});
+document.addEventListener('pointermove',e=>{const g=e.target.closest?.('.glass');if(g){const r=g.getBoundingClientRect();g.style.setProperty('--mx',e.clientX-r.left+'px');g.style.setProperty('--my',e.clientY-r.top+'px')}});
+function setOpen(o){open=o;$('#card').classList.toggle('hid',!o);$('#tg').textContent=o?'Map only':'Show panel';$('#tg').setAttribute('aria-pressed',!o);pin?goPin():goHome()}
+$('#tg').onclick=()=>setOpen(!open);
+$('#pre').innerHTML=CITY.map((c,i)=>`<button class="chip" type="button" data-i="${i}">${c.n}</button>`).join('');
+$('#pre').onclick=e=>{const b=e.target.closest('button');if(b){const c=CITY[b.dataset.i];place(...PX(c.lo,c.la))}};
+$('#all').onclick=()=>goHome();
+$('#chips').innerHTML=Object.entries(CAT).map(([k,v])=>`<button class="chip" type="button" aria-pressed="true" data-k="${k}">${v}</button>`).join('');
+$('#chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;if(on.has(k)){if(on.size===1)return;on.delete(k)}else on.add(k);b.setAttribute('aria-pressed',on.has(k));draw();list()};
+$('#rad').oninput=e=>{R=+e.target.value;$('#rv').textContent=R+' km';if(pin){invalidate();draw();list();canv()}};
+$('#rad').onchange=()=>{if(pin)goPin()};
+
+/* canvass */
+$('#boq').innerHTML=IT.map((it,i)=>`<label class="bl"><span>${it.n}<small>about ${peso(it.p)} per ${it.u}</small></span><input type="number" min="0" inputmode="numeric" value="${it.q}" data-i="${i}" aria-label="Quantity of ${it.n}"><em>${it.u}</em></label>`).join('');
+$('#boq').addEventListener('change',e=>{const i=e.target.dataset.i;if(i==null)return;IT[i].q=Math.max(0,Math.floor(+e.target.value)||0);e.target.value=IT[i].q;invalidate();canv();if(vis&&mode==='auto'&&pin)run()});
+function rowHTML(s,state,nw,best){const q=quote(s);let r;
+ if(state==='done')r=q.lines.length?`<b class="amt">${peso(q.total)}</b><small>${q.lines.length} of ${need()} items, delivery ${peso(q.del)}</small>`:`<small>Carries none of your list</small>`;
+ else if(state==='run')r=`<span class="bar2"><i></i></span><small>Requesting prices</small>`;
+ else if(state==='man')r=`<small>No message sent yet</small>`;else r=`<small>Not requested</small>`;
+ return`<li id="r${s.id}" class="row${nw?' new':''}${best?' best':''}"><span class="lt"><b>${LT[s.id]}</b></span><div><strong>${s.n}</strong><small>${dk(s).toFixed(1)} km away</small>${best?'<em>Lowest full order</em>':''}</div><div class="rt">${r}</div></li>`}
+function rows(){let a=inR(),b=-1;if(ran&&mode==='auto'){a.sort(cmp);if(a[0]&&quote(a[0]).lines.length===need())b=a[0].id}
+ $('#rows').innerHTML=a.map(s=>rowHTML(s,mode==='manual'?'man':(ran?'done':st[s.id]||'idle'),0,s.id===b)).join('')}
+function summ(){const a=inR().sort(cmp),n=need(),full=a.filter(s=>quote(s).lines.length===n);let h='';
+ if(full[0]){const f=quote(full[0]);h+=`<p><b>Lowest full order:</b> ${full[0].n} at ${peso(f.total)} including delivery.</p>`;
+  const pick={};IT.filter(i=>i.q>0).forEach(it=>a.forEach(s=>{if(!s.c.includes(it.k))return;const t=up(it,s)*it.q;if(!pick[it.k]||t<pick[it.k].t)pick[it.k]={s,t}}));
+  const v=Object.values(pick),ids=new Set(v.map(p=>p.s.id)),sp=v.reduce((x,p)=>x+p.t,0)+[...ids].reduce((x,id)=>x+delivery(sup[id]),0);
+  if(ids.size>1&&sp<f.total)h+=`<p><b>Split order:</b> ${peso(sp)} from ${ids.size} suppliers, ${peso(f.total-sp)} less than the lowest single supplier.</p>`}
+ else h+='<p>No single supplier in range carries everything on your list. Widen the radius or trim the list.</p>';
+ $('#sum').innerHTML=h}
+function canv(){const near=inR(),has=IT.some(i=>i.q>0);
+ $('#empty').hidden=!!pin;$('#run').hidden=mode==='manual'||!pin||!near.length||!has;$('#run').disabled=running;$('#run').textContent=ran?'Run again':'Run canvass';
+ rows();$('#sum').innerHTML='';if(!pin)return;
+ if(!near.length)$('#sum').innerHTML='<p>No suppliers in this radius. Widen it on the Site tab.</p>';
+ else if(!has)$('#sum').innerHTML='<p>Add a quantity to at least one item.</p>';
+ else if(mode==='manual')$('#sum').innerHTML=`<p>By hand you would open ${near.length} chats, send each your ${need()}-item list, then compare ${near.length} replies yourself. Auto-canvass sends one request to all ${near.length}.</p>`;
+ else if(ran)summ()}
+function run(){const near=inR();if(!near.length||running||!IT.some(i=>i.q>0))return;running=true;ran=false;st={};const t=tok;near.forEach(s=>st[s.id]='run');rows();$('#sum').innerHTML='';$('#run').disabled=true;let left=near.length;
+ near.forEach((s,i)=>setTimeout(()=>{if(t!==tok)return;st[s.id]='done';if(mode==='auto'){const el=$('#r'+s.id);if(el)el.outerHTML=rowHTML(s,'done',1,0)}
+  if(--left===0){running=false;ran=true;canv()}},RM?0:500+i*260+(s.id%3)*120))}
+$('#run').onclick=run;
+$('#seg').onclick=e=>{const m=e.target.closest('button')?.dataset.m;if(!m)return;mode=m;$('#seg').dataset.m=m;$$('#seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));canv()};
+
+vb();goHome(0);ind();canv();
+document.fonts?.ready.then(ind);
+mapInit();
+</script>
+</body>
+</html>
